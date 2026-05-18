@@ -1,9 +1,13 @@
 # up2sat
 
-Rastreador de satélites no terminal. Você passa o nome de qualquer satélite e ele mostra a posição em tempo real num mapa ASCII colorido.
+Rastreador de satélites no terminal. Escolha qualquer satélite e acompanhe a posição em tempo real num mapa ASCII colorido, com a trajetória orbital desenhada.
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
+
+---
+
+![screenshot](docs/screenshot.png)
 
 ---
 
@@ -29,27 +33,17 @@ No Windows, troque `source .venv/bin/activate` por `.venv\Scripts\activate`.
 
 ## uso
 
-Com o ambiente virtual ativo:
-
 ```bash
+# abre a lista de categorias para escolher o satélite
+python -m up2sat
+
+# vai direto para o satélite especificado
 python -m up2sat ISS
 python -m up2sat "NOAA 19"
 python -m up2sat Hubble
 ```
 
-O app abre um painel no terminal com o mapa-múndi e as informações do satélite atualizando em tempo real. Para sair, pressione `Ctrl+C`.
-
-## satélites conhecidos
-
-Qualquer satélite catalogado no CelesTrak funciona. Alguns exemplos:
-
-| nome                | o que é                        |
-|---------------------|-------------------------------|
-| `ISS`               | Estação Espacial Internacional |
-| `Hubble`            | Telescópio Hubble              |
-| `NOAA 19`           | Satélite meteorológico         |
-| `Tiangong`          | Estação espacial chinesa       |
-| `Starlink-1`        | Constelação Starlink           |
+O painel atualiza em tempo real. Para sair, pressione `Ctrl+C`.
 
 ## estrutura
 
@@ -57,7 +51,7 @@ Qualquer satélite catalogado no CelesTrak funciona. Alguns exemplos:
 up2sat/
 ├── core/        # entidades do domínio (TLE, Position, Satellite)
 ├── services/    # regras de negócio (busca de TLE, cálculo orbital)
-└── ui/          # apresentação (mapa ASCII, dashboard Rich)
+└── ui/          # apresentação (mapa, dashboard, seletor)
 ```
 
 ## licença
