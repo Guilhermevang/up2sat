@@ -10,7 +10,7 @@ from rich.text import Text
 
 from up2sat.core import Satellite
 from up2sat.services.tracker import compute_position
-from up2sat.ui.map import MAP_WIDTH, render_map
+from up2sat.ui.map import render_map
 
 console = Console()
 
@@ -22,19 +22,17 @@ def _colored_map(satellite: Satellite) -> Text:
     if not satellite.position:
         return Text("calculando...", style="dim")
 
-    raw = render_map(satellite.position, satellite.tle.name)
+    grid, sat_col, sat_row = render_map(satellite.position)
     text = Text()
 
-    for line in raw.splitlines():
-        for ch in line:
-            if ch == "+":
-                text.append(ch, style="bold yellow")
-            elif ch == "#":
-                text.append(ch, style="green")
-            elif ch == " ":
-                text.append(ch, style="blue")
+    for r, row in enumerate(grid):
+        for c, is_land in enumerate(row):
+            if r == sat_row and c == sat_col:
+                text.append("+", style="bold yellow")
+            elif is_land:
+                text.append("#", style="green")
             else:
-                text.append(ch, style="bold white")
+                text.append("·", style="dim blue")
         text.append("\n")
 
     return text
