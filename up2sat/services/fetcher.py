@@ -61,6 +61,11 @@ def fetch_group(group: str) -> list[TLE]:
             params={"GROUP": group, "FORMAT": "TLE"},
             timeout=15,
         )
+        if response.status_code == 403:
+            raise FetchError(
+                "acesso negado pelo CelesTrak (403). "
+                "Use 'buscar por nome' para encontrar satélites desse grupo."
+            )
         response.raise_for_status()
     except requests.RequestException as e:
         raise FetchError(f"Falha ao buscar grupo '{group}': {e}") from e

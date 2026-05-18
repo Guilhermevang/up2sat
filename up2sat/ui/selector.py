@@ -54,6 +54,7 @@ def _pick_satellite_from_group(group: str, label: str) -> str | None:
             tles = fetch_group(group)
         except FetchError as e:
             console.print(f"[red]erro:[/red] {e}")
+            questionary.press_any_key_to_continue("pressione qualquer tecla para voltar...").ask()
             return None
 
     if not tles:
@@ -68,7 +69,6 @@ def _pick_satellite_from_group(group: str, label: str) -> str | None:
             f"{label} ({len(names)} satélites — digite para filtrar):",
             choices=names,
             style=_STYLE,
-            instruction="(digite para filtrar, Tab/Enter para selecionar, Esc para voltar)",
             validate=lambda v: v in names or "selecione um satélite da lista",
         ).ask()
     else:
