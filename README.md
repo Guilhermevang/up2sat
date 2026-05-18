@@ -14,17 +14,22 @@ Os dados orbitais (TLE) são buscados direto do [CelesTrak](https://celestrak.or
 ## requisitos
 
 - Python 3.10 ou superior
-- pip
 
 ## instalação
 
 ```bash
 git clone https://github.com/guilhermlou/up2sat.git
 cd up2sat
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+No Windows, troque `source .venv/bin/activate` por `.venv\Scripts\activate`.
+
 ## uso
+
+Com o ambiente virtual ativo:
 
 ```bash
 python -m up2sat ISS
