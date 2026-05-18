@@ -32,9 +32,9 @@ def _colored_map(satellite: Satellite, trajectory: list[tuple[float, float]]) ->
             if r == sat_row and c == sat_col:
                 text.append("⊕", style="bold yellow")
             elif (c, r) in track:
-                text.append("·", style="bold cyan")
+                text.append("·", style="bold white")
             elif is_land:
-                text.append("#", style="green")
+                text.append("#", style="dark_sea_green4")
             else:
                 text.append(" ", style="dim")
         text.append("\n")
@@ -61,13 +61,13 @@ def _make_info_panel(satellite: Satellite) -> Panel:
     if pos:
         lat_dir = "N" if pos.latitude >= 0 else "S"
         lon_dir = "E" if pos.longitude >= 0 else "W"
-        table.add_row("lat", f"{abs(pos.latitude):.4f}° {lat_dir}")
-        table.add_row("lon", f"{abs(pos.longitude):.4f}° {lon_dir}")
-        table.add_row("alt", f"{pos.altitude_km:.1f} km")
-        table.add_row("vel", f"{pos.speed_kmh:,.0f} km/h")
+        table.add_row("LAT", f"{abs(pos.latitude):.4f}° {lat_dir}")
+        table.add_row("LON", f"{abs(pos.longitude):.4f}° {lon_dir}")
+        table.add_row("ALT", f"{pos.altitude_km:.1f} km")
+        table.add_row("VEL", f"{pos.speed_kmh:,.0f} km/h")
         table.add_row("", "")
         now = datetime.now(timezone.utc)
-        table.add_row("utc", now.strftime("%H:%M:%S"))
+        table.add_row("UTC", now.strftime("%H:%M:%S"))
     else:
         table.add_row("—", "aguardando...")
 
