@@ -4,7 +4,6 @@ from up2sat.core import TLE
 
 _CELESTRAK_URL = "https://celestrak.org/NORAD/elements/gp.php"
 
-# apelidos para nomes que o CelesTrak não resolve bem sozinho
 _ALIASES: dict[str, str] = {
     "ISS": "ISS (ZARYA)",
     "HUBBLE": "HST",
@@ -18,6 +17,16 @@ class SatelliteNotFoundError(Exception):
 
 class FetchError(Exception):
     pass
+
+
+def _parse_tle_text(text: str) -> list[TLE]:
+    """Converte texto TLE em lista de objetos TLE."""
+    lines = [l.strip() for l in text.strip().splitlines() if l.strip()]
+    result = []
+    for i in range(0, len(lines) - 2, 3):
+        if lines[i + 1].startswith("1 ") and lines[i + 2].startswith("2 "):
+            result.append(TLE(name=lines[i], line1=lines[i + 1], line2=lines[i + 2]))
+    return result
 
 
 def fetch_tle(name: str) -> TLE:
@@ -34,10 +43,29 @@ def fetch_tle(name: str) -> TLE:
     except requests.RequestException as e:
         raise FetchError(f"Falha ao conectar no CelesTrak: {e}") from e
 
-    lines = [line.strip() for line in response.text.strip().splitlines() if line.strip()]
-
-    if not lines or "No GP data found" in response.text:
+    if "No GP data found" in response.text:
         raise SatelliteNotFoundError(f"Satélite '{name}' não encontrado no CelesTrak.")
 
-    # TLE vem em blocos de 3 linhas: nome, linha1, linha2
-    return TLE(name=lines[0], line1=lines[1], line2=lines[2])
+    tles = _parse_tle_text(response.text)
+    if not tles:
+        raise SatelliteNotFoundError(f"Satélite '{name}' não encontrado no CelesTrak.")
+
+    return tles[0]
+
+
+def fetch_group(group: str) -> list[TLE]:
+    """Busca todos os satélites de um grupo do CelesTrak (ex: 'stations', 'weather')."""
+    try:
+        response = requests.get(
+            _CELESTRAK_URL,
+            params={"GROUP": group, "FORMAT": "TLE"},
+            timeout=15,
+        )
+        response.raise_for_status()
+    except requests.RequestException as e:
+        raise FetchError(f"Falha ao buscar grupo '{group}': {e}") from e
+
+    if "No GP data found" in response.text:
+        return []
+
+    return _parse_tle_text(response.text)

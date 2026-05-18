@@ -1,51 +1,117 @@
 import questionary
 from questionary import Style
+from rich.console import Console
 
-from up2sat.config import KNOWN_SATELLITES
+from up2sat.config import SATELLITE_GROUPS
+from up2sat.services.fetcher import FetchError, fetch_group
 
-_CUSTOM_OPTION = "[ buscar por nome... ]"
+_SEARCH_OPTION = "[ buscar por nome... ]"
+_BACK_OPTION = "[ voltar ]"
+
+# acima desse número usa autocomplete em vez de lista scrollável
+_LIST_LIMIT = 150
 
 _STYLE = Style([
-    ("qmark",        "fg:#00ffff bold"),
-    ("question",     "bold"),
-    ("answer",       "fg:#ffff00 bold"),
-    ("pointer",      "fg:#00ffff bold"),
-    ("highlighted",  "fg:#00ffff bold"),
-    ("selected",     "fg:#ffffff"),
-    ("separator",    "fg:#444444"),
-    ("instruction",  "fg:#444444"),
+    ("qmark",       "fg:#00ffff bold"),
+    ("question",    "bold"),
+    ("answer",      "fg:#ffff00 bold"),
+    ("pointer",     "fg:#00ffff bold"),
+    ("highlighted", "fg:#00ffff bold"),
+    ("selected",    "fg:#ffffff"),
+    ("instruction", "fg:#555555"),
 ])
 
+console = Console()
 
-def prompt_satellite() -> str | None:
-    """
-    Exibe a tela de seleção de satélite e retorna o nome para busca no CelesTrak.
-    Retorna None se o usuário cancelar (Ctrl+C).
-    """
-    choices = [sat["label"] for sat in KNOWN_SATELLITES] + [_CUSTOM_OPTION]
+
+def _pick_group() -> str | None:
+    """Exibe a lista de categorias e retorna o group id selecionado."""
+    choices = [g["label"] for g in SATELLITE_GROUPS] + [_SEARCH_OPTION]
 
     answer = questionary.select(
-        "qual satélite você quer rastrear?",
+        "categoria:",
         choices=choices,
         style=_STYLE,
-        use_shortcuts=False,
-        use_arrow_keys=True,
-        instruction="(↑↓ para navegar, Enter para selecionar)",
+        instruction="(↑↓ navegar, Enter selecionar)",
     ).ask()
 
     if answer is None:
         return None
+    if answer == _SEARCH_OPTION:
+        return _SEARCH_OPTION
 
-    if answer == _CUSTOM_OPTION:
-        name = questionary.text(
-            "nome do satélite:",
-            style=_STYLE,
-        ).ask()
-        return name.strip() if name else None
-
-    # recupera o nome real (chave de busca) a partir do label selecionado
-    for sat in KNOWN_SATELLITES:
-        if sat["label"] == answer:
-            return sat["name"]
+    for g in SATELLITE_GROUPS:
+        if g["label"] == answer:
+            return g["group"]
 
     return None
+
+
+def _pick_satellite_from_group(group: str, label: str) -> str | None:
+    """Busca os satélites de um grupo e exibe a lista pra seleção."""
+    with console.status(f"[cyan]carregando {label}...[/cyan]"):
+        try:
+            tles = fetch_group(group)
+        except FetchError as e:
+            console.print(f"[red]erro:[/red] {e}")
+            return None
+
+    if not tles:
+        console.print("[yellow]nenhum satélite encontrado nessa categoria.[/yellow]")
+        return None
+
+    names = sorted(tle.name for tle in tles)
+
+    if len(names) > _LIST_LIMIT:
+        # grupo grande demais pra listar: usa autocomplete com filtragem por digitação
+        answer = questionary.autocomplete(
+            f"{label} ({len(names)} satélites — digite para filtrar):",
+            choices=names,
+            style=_STYLE,
+            instruction="(digite para filtrar, Tab/Enter para selecionar, Esc para voltar)",
+            validate=lambda v: v in names or "selecione um satélite da lista",
+        ).ask()
+    else:
+        choices = names + [_BACK_OPTION]
+        answer = questionary.select(
+            f"{label} ({len(names)} satélites):",
+            choices=choices,
+            style=_STYLE,
+            instruction="(↑↓ navegar, Enter selecionar)",
+        ).ask()
+
+    if answer is None or answer == _BACK_OPTION:
+        return None
+
+    return answer
+
+
+def _pick_by_name() -> str | None:
+    """Solicita um nome livre para busca."""
+    name = questionary.text(
+        "nome do satélite:",
+        style=_STYLE,
+    ).ask()
+    return name.strip() if name else None
+
+
+def prompt_satellite() -> str | None:
+    """
+    Exibe a seleção em dois passos (categoria → satélite) e retorna
+    o nome do satélite para busca. Retorna None se o usuário cancelar.
+    """
+    while True:
+        group = _pick_group()
+
+        if group is None:
+            return None
+
+        if group == _SEARCH_OPTION:
+            return _pick_by_name()
+
+        group_label = next(g["label"] for g in SATELLITE_GROUPS if g["group"] == group)
+        name = _pick_satellite_from_group(group, group_label)
+
+        if name is not None:
+            return name
+        # se voltou (None), o loop repete mostrando a lista de categorias
