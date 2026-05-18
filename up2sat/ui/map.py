@@ -52,12 +52,22 @@ def _latlon_to_xy(lat: float, lon: float, width: int, height: int) -> tuple[int,
     return max(0, min(width - 1, col)), max(0, min(height - 1, row))
 
 
-def render_map(position: Position) -> tuple[list[list[bool]], int, int]:
+def render_map(
+    position: Position,
+    trajectory: list[tuple[float, float]] | None = None,
+) -> tuple[list[list[bool]], int, int, set[tuple[int, int]]]:
     """
-    Retorna a grade booleana do mapa e a posição (col, row) do satélite.
+    Retorna a grade booleana do mapa, a posição (col, row) do satélite
+    e um conjunto de (col, row) com os pontos da trajetória futura.
     O dashboard é responsável por colorir e formatar.
     """
     width, height = map_dimensions()
     grid = _rasterize(width, height)
     sat_col, sat_row = _latlon_to_xy(position.latitude, position.longitude, width, height)
-    return grid, sat_col, sat_row
+
+    track: set[tuple[int, int]] = set()
+    if trajectory:
+        for lat, lon in trajectory:
+            track.add(_latlon_to_xy(lat, lon, width, height))
+
+    return grid, sat_col, sat_row, track
